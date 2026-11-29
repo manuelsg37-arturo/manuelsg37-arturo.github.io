@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARTURO">
+<meta name="theme-color" content="#0e1116">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>ARTURO</title>
+<style>
+  :root{--bg:#0e1116;--bg2:#161b22;--bg3:#1f2630;--line:#2a323d;--text:#e6edf3;--text2:#8b97a6;
+        --accent:#4f8cff;--verde:#3ddc84;--amarillo:#f5c542;--rojo:#ff5f5f;--gris:#55667a;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:15px;
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       padding-top:env(safe-area-inset-top,0)}
+  header{position:sticky;top:0;z-index:10;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 14px}
+  .barra{display:flex;align-items:center;gap:8px}
+  .titulo{font-weight:800;font-size:17px;flex:1}
+  .titulo small{color:var(--text2);font-weight:600;font-size:12px}
+  .act{padding:7px 12px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:10px;font-weight:700;font-size:13px}
+  .act:active{background:var(--accent)}
+  .sello{color:var(--text2);font-size:11px;margin-top:6px}
+  .deportes{display:flex;gap:8px;margin-top:10px}
+  .dep{flex:1;padding:9px 0;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:10px;font-size:19px;text-align:center}
+  .dep.on{background:var(--accent);border-color:var(--accent)}
+  .comps{display:flex;gap:7px;overflow-x:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}
+  .comp{white-space:nowrap;padding:6px 12px;border:1px solid var(--line);background:var(--bg2);color:var(--text2);border-radius:20px;font-size:13px;font-weight:600}
+  .comp.on{background:var(--bg3);color:var(--text);border-color:var(--accent)}
+  main{padding:4px 12px 40px}
+  .msg{color:var(--text2);text-align:center;padding:40px 10px}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .cab{display:flex;align-items:center;gap:10px;padding:12px 14px}
+  .hora{color:var(--text2);font-size:12px;width:42px;flex-shrink:0}
+  .equipos{flex:1;font-weight:700;line-height:1.5}
+  .equipos .vs{color:var(--text2);font-weight:500;font-size:12px;margin:0 2px}
+  .punto{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+  .p-verde{background:var(--verde)}.p-amarillo{background:var(--amarillo)}.p-rojo{background:var(--rojo)}.p-gris{background:var(--gris)}
+  .detalle{border-top:1px solid var(--line);padding:12px 14px;display:none;background:var(--bg)}
+  .card.abierta .detalle{display:block}
+  .pron{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:12px;font-size:15px}
+  .pct{margin-left:auto;font-weight:800}
+  .pct.verde{color:var(--verde)}.pct.amarillo{color:var(--amarillo)}.pct.rojo{color:var(--rojo)}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .lado{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .lado h4{margin:0 0 4px;font-size:14px}
+  .lado .ent{color:var(--text2);font-size:11px;margin:0 0 8px}
+  .fila{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin:3px 0}
+  .fila b{color:var(--text);font-weight:700}
+  .racha{display:flex;gap:3px;margin-top:6px}
+  .r{width:16px;height:16px;border-radius:4px;font-size:10px;font-weight:800;color:#0e1116;display:flex;align-items:center;justify-content:center}
+  .bajas{margin-top:12px;background:#2a1f12;border:1px solid #5a4420;border-radius:10px;padding:8px 10px;font-size:12px}
+  .bajas .t{font-weight:700;color:var(--amarillo);margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="barra">
+    <span class="titulo">🔵 ARTURO <small>· mi app</small></span>
+    <button class="act" id="btn-act">↻ Actualizar</button>
+  </div>
+  <div class="sello" id="sello"></div>
+  <div class="deportes" id="deportes"></div>
+  <div class="comps" id="comps"></div>
+</header>
+<main id="lista"><div class="msg">Cargando…</div></main>
+
+<script>
+const DATOS_URL = "app_datos.json";
+let DATA=null, dep=null, comp=null;
+
+function color(c){return c||"gris";}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+async function cargar(forzar){
+  try{
+    const r = await fetch(DATOS_URL + (forzar?("?t="+Date.now()):""), {cache: forzar?"reload":"default"});
+    DATA = await r.json();
+    try{ localStorage.setItem("arturo_datos", JSON.stringify(DATA)); }catch(e){}
+  }catch(e){
+    try{ DATA = JSON.parse(localStorage.getItem("arturo_datos")||"null"); }catch(_){ DATA=null; }
+    if(!DATA){ document.getElementById("lista").innerHTML = `<div class="msg">Sin datos todavía. Pulsa ↻ con conexión.</div>`; return; }
+  }
+  if(!dep){ dep = (DATA.deportes||[])[0]; comp = dep && dep.competiciones[0]; }
+  else { dep = (DATA.deportes||[]).find(d=>d.id===dep.id) || (DATA.deportes||[])[0]; comp = (dep&&(dep.competiciones.find(c=>c.nombre===(comp&&comp.nombre))||dep.competiciones[0])); }
+  pintarSello(); pintarDeportes(); pintarComps(); pintarLista();
+}
+
+function pintarSello(){
+  const t = DATA && DATA.generado_en ? new Date(DATA.generado_en) : null;
+  document.getElementById("sello").textContent = t ? ("datos de ARTURO · "+t.toLocaleString("es-ES",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) : "";
+}
+function pintarDeportes(){
+  document.getElementById("deportes").innerHTML = (DATA.deportes||[]).map(d=>
+    `<button class="dep ${dep&&d.id===dep.id?"on":""}" data-d="${d.id}">${d.emoji}</button>`).join("");
+}
+function pintarComps(){
+  document.getElementById("comps").innerHTML = (dep?dep.competiciones:[]).map(c=>
+    `<button class="comp ${comp&&c.nombre===comp.nombre?"on":""}" data-c="${esc(c.nombre)}">${esc(c.nombre)}</button>`).join("")
+    || `<span class="comp">sin competiciones</span>`;
+}
+function racha(s){
+  return (s||"").split("").map(ch=>{
+    const col = ch==="G"?"var(--verde)":ch==="E"?"var(--amarillo)":"var(--rojo)";
+    return `<span class="r" style="background:${col}">${ch}</span>`;}).join("");
+}
+function lado(x){
+  if(!x) return `<div class="lado">sin datos</div>`;
+  return `<div class="lado"><h4>${esc(x.equipo)}</h4>${x.entrenador?`<div class="ent">${esc(x.entrenador)}</div>`:""}
+    <div class="fila"><span>Balance</span><b>${x.g??"-"}-${x.e??"-"}-${x.p??"-"} · ${x.puntos??"-"} pts</b></div>
+    <div class="fila"><span>Goles</span><b>${x.a_favor??"-"} · ${x.en_contra??"-"}</b></div>
+    <div class="racha">${racha(x.racha)||'<span style="color:var(--text2);font-size:11px">sin forma</span>'}</div></div>`;
+}
+function pintarLista(){
+  const l = document.getElementById("lista");
+  const ps = comp ? comp.partidos : [];
+  if(!ps.length){ l.innerHTML = `<div class="msg">Sin partidos próximos</div>`; return; }
+  l.innerHTML = ps.map((p,i)=>{
+    const pr = p.pronostico;
+    const c = pr?color(pr.color):"gris";
+    const det = p.local_detalle||p.visitante_detalle||pr ? `
+      <div class="detalle">
+        ${pr?`<div class="pron"><span class="punto p-${c}"></span>${esc(pr.texto||"—")}<span class="pct ${c}">${pr.pct!=null?pr.pct+"%":"—"}</span></div>`:""}
+        <div class="dos">${lado(p.local_detalle)}${lado(p.visitante_detalle)}</div>
+        ${(p.bajas&&p.bajas.length)?`<div class="bajas"><div class="t">🚑 Bajas / rotación</div>${p.bajas.map(esc).join("<br>")}</div>`:""}
+      </div>` : "";
+    return `<div class="card" data-i="${i}">
+      <div class="cab" data-tap="${i}">
+        <span class="hora">${esc((p.hora||"").slice(0,5))}</span>
+        <span class="equipos">${esc(p.local)} <span class="vs">vs</span> ${esc(p.visitante)}</span>
+        <span class="punto p-${c}"></span>
+      </div>${det}</div>`;
+  }).join("");
+}
+
+document.getElementById("deportes").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;
+  dep=DATA.deportes.find(x=>x.id===b.dataset.d);comp=dep.competiciones[0];pintarDeportes();pintarComps();pintarLista();});
+document.getElementById("comps").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;
+  comp=dep.competiciones.find(c=>c.nombre===b.dataset.c);pintarComps();pintarLista();});
+document.getElementById("lista").addEventListener("click",e=>{const t=e.target.closest("[data-tap]");if(!t)return;
+  const card=t.closest(".card");const ab=card.classList.contains("abierta");
+  document.querySelectorAll(".card.abierta").forEach(c=>c.classList.remove("abierta"));if(!ab)card.classList.add("abierta");});
+document.getElementById("btn-act").addEventListener("click",async()=>{
+  const b=document.getElementById("btn-act");b.textContent="Actualizando…";await cargar(true);b.textContent="↻ Actualizar";});
+
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+cargar(false);
+</script>
+</body>
+</html>
