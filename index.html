@@ -67,6 +67,8 @@
   .comp-row .dijo{flex:1}
   .comp-row .real{font-weight:700;margin-left:auto;text-align:right}
   .obs{color:var(--text2);font-size:11px;margin-top:8px;font-style:italic}
+  .info{margin-top:12px}
+  .info-t{font-weight:700;font-size:12px;color:var(--text2);margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -144,11 +146,17 @@ function pintarLista(){
   l.innerHTML = toggle + ps.map((p,i)=>{
     const pr = p.pronostico;
     const c = pr?color(pr.color):"gris";
-    const det = p.local_detalle||p.visitante_detalle||pr ? `
+    const info = p.info||{}; const h = p.h2h; const extra = [];
+    if(h){ extra.push(`<div class="comp-row"><span class="et">Cara a cara</span><span class="dijo">${esc(p.local)} ${h.gana_local}V · ${h.empates}E · ${h.gana_visitante}V ${esc(p.visitante)}</span><span class="real">${h.pj} pj</span></div>`); }
+    if(info.corners){ extra.push(`<div class="comp-row"><span class="et">Córners</span><span class="dijo">${info.corners.linea?esc(info.corners.linea):""}</span><span class="real">${esc(info.corners.total)} esperados</span></div>`); }
+    if(info.tarjetas){ extra.push(`<div class="comp-row"><span class="et">Tarjetas</span><span class="dijo">${info.tarjetas.linea?esc(info.tarjetas.linea):""}</span><span class="real">${esc(info.tarjetas.total)} esperadas</span></div>`); }
+    const bloqueInfo = extra.length ? `<div class="info"><div class="info-t">ℹ️ Información · ARTURO lo observa</div>${extra.join("")}${(info.corners||info.tarjetas)?`<div class="obs">Córners y tarjetas: ARTURO los observa, no los pronostica.</div>`:""}</div>` : "";
+    const det = p.local_detalle||p.visitante_detalle||pr||extra.length ? `
       <div class="detalle">
         ${pr?`<div class="pron"><span class="punto p-${c}"></span>${esc(pr.texto||"—")}<span class="pct ${c}">${pr.pct!=null?pr.pct+"%":"—"}</span></div>`:""}
         <div class="dos">${lado(p.local_detalle)}${lado(p.visitante_detalle)}</div>
         ${(p.bajas&&p.bajas.length)?`<div class="bajas"><div class="t">🚑 Bajas / rotación</div>${p.bajas.map(esc).join("<br>")}</div>`:""}
+        ${bloqueInfo}
       </div>` : "";
     return `<div class="card" data-i="${i}">
       <div class="cab" data-tap="${i}">

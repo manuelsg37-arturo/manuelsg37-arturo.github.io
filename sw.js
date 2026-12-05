@@ -1,5 +1,5 @@
 /* Service worker de la app de ARTURO · funciona sin conexión con lo último guardado */
-const CACHE = "arturo-v2";  // 4-dic: subida de versión para que la app instalada recoja la nueva pantalla (Resultados)
+const CACHE = "arturo-v3";  // 5-dic (C1): nueva pantalla de info (cara a cara + córners/tarjetas esperados)
 const SHELL = ["index.html", "manifest.json", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", e => {
