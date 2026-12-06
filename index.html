@@ -69,6 +69,17 @@
   .obs{color:var(--text2);font-size:11px;margin-top:8px;font-style:italic}
   .info{margin-top:12px}
   .info-t{font-weight:700;font-size:12px;color:var(--text2);margin-bottom:2px}
+  .clas{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .clas-nota{color:var(--text2);font-size:11px;font-style:italic;padding:8px 12px 0}
+  .clas-row{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  .clas-row:last-child{border-bottom:0}
+  .clas-row.head{color:var(--text2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .clas-row .pos{width:22px;text-align:center;color:var(--text2);font-weight:700;flex-shrink:0}
+  .clas-row.lider .pos{color:var(--verde)}
+  .clas-row .eq{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clas-row .n{width:28px;text-align:center;flex-shrink:0;color:var(--text2)}
+  .clas-row .gep{width:58px;text-align:center;flex-shrink:0;color:var(--text2)}
+  .clas-row .pts{width:40px;text-align:right;font-weight:800;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -122,11 +133,17 @@ function racha(s){
     const col = ch==="G"?"var(--verde)":ch==="E"?"var(--amarillo)":"var(--rojo)";
     return `<span class="r" style="background:${col}">${ch}</span>`;}).join("");
 }
-function lado(x){
+function lado(x, unidad){
   if(!x) return `<div class="lado">sin datos</div>`;
-  return `<div class="lado"><h4>${esc(x.equipo)}</h4>${x.entrenador?`<div class="ent">${esc(x.entrenador)}</div>`:""}
-    <div class="fila"><span>Balance</span><b>${x.g??"-"}-${x.e??"-"}-${x.p??"-"} · ${x.puntos??"-"} pts</b></div>
-    <div class="fila"><span>Goles</span><b>${x.a_favor??"-"} · ${x.en_contra??"-"}</b></div>
+  const u = unidad||"Goles";
+  const esFutbol = u==="Goles";   // sólo el fútbol tiene empates y puntos de liga
+  const balance = esFutbol
+    ? `${x.g??"-"}-${x.e??"-"}-${x.p??"-"} · ${x.puntos??"-"} pts`
+    : `${x.g??"-"}G · ${x.p??"-"}P`;
+  const rank = x.ranking ? `<div class="ent">Ranking Nº ${esc(String(x.ranking))}</div>` : "";
+  return `<div class="lado"><h4>${esc(x.equipo)}</h4>${x.entrenador?`<div class="ent">${esc(x.entrenador)}</div>`:""}${rank}
+    <div class="fila"><span>Balance</span><b>${balance}</b></div>
+    <div class="fila"><span>${esc(u)}</span><b>${x.a_favor??"-"} · ${x.en_contra??"-"}</b></div>
     <div class="racha">${racha(x.racha)||'<span style="color:var(--text2);font-size:11px">sin forma</span>'}</div></div>`;
 }
 function fechaCorta(f){
@@ -136,11 +153,13 @@ function fechaCorta(f){
 function pintarLista(){
   const l = document.getElementById("lista");
   const res = (comp && comp.resultados) || [];
-  const toggle = res.length ? `<div class="vistas">
-      <button class="vista ${vista==="proximos"?"on":""}" data-v="proximos">Próximos</button>
-      <button class="vista ${vista==="resultados"?"on":""}" data-v="resultados">Resultados</button>
-    </div>` : "";
+  const cl = comp && comp.clasificacion;
+  const botones = [`<button class="vista ${vista==="proximos"?"on":""}" data-v="proximos">Próximos</button>`];
+  if(res.length) botones.push(`<button class="vista ${vista==="resultados"?"on":""}" data-v="resultados">Resultados</button>`);
+  if(cl) botones.push(`<button class="vista ${vista==="clasificacion"?"on":""}" data-v="clasificacion">Clasificación</button>`);
+  const toggle = botones.length>1 ? `<div class="vistas">${botones.join("")}</div>` : "";
   if(vista==="resultados" && res.length){ l.innerHTML = toggle + listaResultados(res); return; }
+  if(vista==="clasificacion" && cl){ l.innerHTML = toggle + listaClasificacion(cl); return; }
   const ps = comp ? comp.partidos : [];
   if(!ps.length){ l.innerHTML = toggle + `<div class="msg">Sin partidos próximos</div>`; return; }
   l.innerHTML = toggle + ps.map((p,i)=>{
@@ -154,7 +173,8 @@ function pintarLista(){
     const det = p.local_detalle||p.visitante_detalle||pr||extra.length ? `
       <div class="detalle">
         ${pr?`<div class="pron"><span class="punto p-${c}"></span>${esc(pr.texto||"—")}<span class="pct ${c}">${pr.pct!=null?pr.pct+"%":"—"}</span></div>`:""}
-        <div class="dos">${lado(p.local_detalle)}${lado(p.visitante_detalle)}</div>
+        ${p.superficie?`<div class="obs">Superficie: ${esc(p.superficie)}</div>`:""}
+        <div class="dos">${lado(p.local_detalle,p.unidad)}${lado(p.visitante_detalle,p.unidad)}</div>
         ${(p.bajas&&p.bajas.length)?`<div class="bajas"><div class="t">🚑 Bajas / rotación</div>${p.bajas.map(esc).join("<br>")}</div>`:""}
         ${bloqueInfo}
       </div>` : "";
@@ -165,6 +185,19 @@ function pintarLista(){
         <span class="punto p-${c}"></span>
       </div>${det}</div>`;
   }).join("");
+}
+function listaClasificacion(cl){
+  const esFutbol = cl.tipo==="futbol";
+  const nota = cl.respaldo_de ? `<div class="clas-nota">Temporada aún sin partidos: se muestra la clasificación de la anterior.</div>` : "";
+  const cab = esFutbol
+    ? `<div class="clas-row head"><span class="pos">#</span><span class="eq">Equipo</span><span class="n">PJ</span><span class="gep">G-E-P</span><span class="pts">Pts</span></div>`
+    : `<div class="clas-row head"><span class="pos">#</span><span class="eq">Equipo</span><span class="n">PJ</span><span class="gep">G-P</span><span class="pts">%</span></div>`;
+  const filas = (cl.filas||[]).map(f=>{
+    const gep = esFutbol ? `${f.g??"-"}-${f.e??"-"}-${f.p??"-"}` : `${f.g??"-"}-${f.p??"-"}`;
+    const der = esFutbol ? (f.pts??"-") : (f.pct!=null?f.pct:"—");
+    return `<div class="clas-row ${f.pos===1?"lider":""}"><span class="pos">${esc(String(f.pos??""))}</span><span class="eq">${esc(f.eq||"?")}</span><span class="n">${esc(String(f.pj??"-"))}</span><span class="gep">${esc(gep)}</span><span class="pts">${esc(String(der))}</span></div>`;
+  }).join("");
+  return `<div class="clas">${nota}${cab}${filas}</div>`;
 }
 function listaResultados(res){
   return res.map((r,i)=>{
