@@ -243,7 +243,12 @@ document.getElementById("lista").addEventListener("click",e=>{const t=e.target.c
 document.getElementById("btn-act").addEventListener("click",async()=>{
   const b=document.getElementById("btn-act");b.textContent="Actualizando…";await cargar(true);b.textContent="↻ Actualizar";});
 
-if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(reg=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
+  // Cuando entra una versión nueva de la app, se recarga sola una vez (así no hay que cerrar y abrir a mano).
+  let recargando=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(recargando)return; recargando=true; location.reload(); });
+}
 cargar(false);
 </script>
 </body>
