@@ -103,7 +103,8 @@ function esc(s){return (s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;",
 
 async function cargar(forzar){
   try{
-    const r = await fetch(DATOS_URL + (forzar?("?t="+Date.now()):""), {cache: forzar?"reload":"default"});
+    // 17-dic: SIEMPRE lo último, sin caché (ni del navegador ni de la app instalada). Así el botón ↻ trae de verdad lo nuevo.
+    const r = await fetch(DATOS_URL + "?t=" + Date.now(), {cache: "no-store"});
     DATA = await r.json();
     try{ localStorage.setItem("arturo_datos", JSON.stringify(DATA)); }catch(e){}
   }catch(e){
@@ -241,7 +242,14 @@ document.getElementById("lista").addEventListener("click",e=>{const t=e.target.c
   const card=t.closest(".card");const ab=card.classList.contains("abierta");
   document.querySelectorAll(".card.abierta").forEach(c=>c.classList.remove("abierta"));if(!ab)card.classList.add("abierta");});
 document.getElementById("btn-act").addEventListener("click",async()=>{
-  const b=document.getElementById("btn-act");b.textContent="Actualizando…";await cargar(true);b.textContent="↻ Actualizar";});
+  const b=document.getElementById("btn-act");
+  const antes = DATA && DATA.generado_en;
+  b.textContent="Actualizando…"; b.disabled=true;
+  await cargar(true);
+  const ahora = DATA && DATA.generado_en;
+  // Señal visible: así se NOTA que el botón ha hecho algo, haya datos nuevos o no.
+  b.textContent = (antes && ahora && antes!==ahora) ? "✓ Datos nuevos" : "✓ Al día";
+  setTimeout(()=>{ b.textContent="↻ Actualizar"; b.disabled=false; }, 1800);});
 
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").then(reg=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
