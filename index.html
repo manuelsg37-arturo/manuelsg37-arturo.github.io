@@ -34,7 +34,7 @@
   .msg{color:var(--text2);text-align:center;padding:40px 10px}
   .card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
   .cab{display:flex;align-items:center;gap:10px;padding:12px 14px}
-  .hora{color:var(--text2);font-size:12px;width:42px;flex-shrink:0}
+  .hora{color:var(--text2);font-size:12px;width:88px;flex-shrink:0}
   .equipos{flex:1;font-weight:700;line-height:1.5}
   .equipos .vs{color:var(--text2);font-weight:500;font-size:12px;margin:0 2px}
   .punto{width:11px;height:11px;border-radius:50%;flex-shrink:0}
@@ -181,7 +181,7 @@ function pintarLista(){
       </div>` : "";
     return `<div class="card" data-i="${i}">
       <div class="cab" data-tap="${i}">
-        <span class="hora">${esc((p.hora||"").slice(0,5))}</span>
+        <span class="hora">${p.fecha?esc(fechaCorta(p.fecha))+" · ":""}${esc((p.hora||"").slice(0,5))}</span>
         <span class="equipos">${esc(p.local)} <span class="vs">vs</span> ${esc(p.visitante)}</span>
         <span class="punto p-${c}"></span>
       </div>${det}</div>`;

@@ -1,5 +1,5 @@
 /* Service worker de la app de ARTURO · coge SIEMPRE lo último cuando hay conexión; sin conexión, lo último guardado */
-const CACHE = "arturo-v7";  // 17-dic: versión nueva para desencallar la app instalada; el botón ↻ trae siempre lo último.
+const CACHE = "arturo-v8";  // 17-dic: muestra la fecha del partido junto a la hora.
 const SHELL = ["index.html", "manifest.json", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", e => {
