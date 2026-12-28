@@ -100,7 +100,6 @@
   <div class="deportes" id="deportes"></div>
   <div class="comps" id="comps"></div>
 </header>
-<section id="sonadoras"></section>
 <main id="lista"><div class="msg">Cargando…</div></main>
 
 <script>
@@ -120,9 +119,11 @@ async function cargar(forzar){
     try{ DATA = JSON.parse(localStorage.getItem("arturo_datos")||"null"); }catch(_){ DATA=null; }
     if(!DATA){ document.getElementById("lista").innerHTML = `<div class="msg">Sin datos todavía. Pulsa ↻ con conexión.</div>`; return; }
   }
+  const esSon = dep && dep.id==="sonadoras";
   if(!dep){ dep = (DATA.deportes||[])[0]; comp = dep && dep.competiciones[0]; }
+  else if(esSon){ /* la pestaña de soñadoras se mantiene al recargar */ comp = null; }
   else { dep = (DATA.deportes||[]).find(d=>d.id===dep.id) || (DATA.deportes||[])[0]; comp = (dep&&(dep.competiciones.find(c=>c.nombre===(comp&&comp.nombre))||dep.competiciones[0])); }
-  pintarSello(); pintarSonadoras(); pintarDeportes(); pintarComps(); pintarLista();
+  pintarSello(); pintarDeportes(); pintarComps(); pintarLista();
 }
 
 function badgeSon(r){
@@ -131,24 +132,23 @@ function badgeSon(r){
   return `<span class="res" style="background:rgba(139,151,166,.16);color:var(--text2)">⏳ En juego</span>`;
 }
 function icJug(r){ return r==="ACIERTO"?"✅":r==="FALLO"?"❌":r==="CANCELADA"?"🚫":r==="SIN_DATO"?"❔":"⏳"; }
-function pintarSonadoras(){
-  const el = document.getElementById("sonadoras");
+function listaSonadoras(){
   const ss = (DATA && DATA.sonadoras) || [];
-  if(!ss.length){ el.innerHTML = ""; return; }
+  if(!ss.length) return `<div class="msg">Aún no hay soñadoras enviadas.</div>`;
   const cards = ss.map((s,i)=>{
     const jug = (s.jugadas||[]).map(j=>
       `<div class="jug"><span class="ic">${icJug(j.resultado)}</span><span class="tx">${esc(j.descripcion)}</span><span class="pc">${j.probabilidad?j.probabilidad+"%":""}</span></div>`).join("");
     let fe = ""; try{ fe = s.fecha ? new Date(s.fecha).toLocaleDateString("es-ES",{day:"2-digit",month:"short"}) : ""; }catch(e){}
     const nj = s.jugadas_total || (s.jugadas||[]).length;
     return `<div class="card ${i===0?"abierta":""}">
-      <div class="cab" data-tapson="${i}">
+      <div class="cab" data-tap="son${i}">
         <span class="hora">${esc(fe)}</span>
         <span class="equipos">Soñadora · ${nj} jugadas <span class="vs">combinada</span> ${s.prob_combinada}%</span>
         ${badgeSon(s.resultado)}
       </div>
       <div class="detalle" style="padding:0">${jug}</div></div>`;
   }).join("");
-  el.innerHTML = `<div class="son-h">🌟 Soñadoras de ARTURO<span class="cuenta">registro · lo enviado al canal</span></div>${cards}`;
+  return `<div class="son-h">🌟 Soñadoras de ARTURO<span class="cuenta">registro · lo enviado al canal</span></div>${cards}`;
 }
 
 function pintarSello(){
@@ -156,10 +156,15 @@ function pintarSello(){
   document.getElementById("sello").textContent = t ? ("datos de ARTURO · "+t.toLocaleString("es-ES",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) : "";
 }
 function pintarDeportes(){
-  document.getElementById("deportes").innerHTML = (DATA.deportes||[]).map(d=>
+  const sons = (DATA.sonadoras||[]).length;
+  const deps = (DATA.deportes||[]).map(d=>
     `<button class="dep ${dep&&d.id===dep.id?"on":""}" data-d="${d.id}">${d.emoji}</button>`).join("");
+  // 28-dic: las soñadoras son su PROPIA pestaña (🌟), no una tira fija arriba que tapa los partidos.
+  const son = sons ? `<button class="dep ${dep&&dep.id==="sonadoras"?"on":""}" data-d="sonadoras">🌟</button>` : "";
+  document.getElementById("deportes").innerHTML = deps + son;
 }
 function pintarComps(){
+  if(dep && dep.id==="sonadoras"){ document.getElementById("comps").innerHTML = ""; return; }
   document.getElementById("comps").innerHTML = (dep?dep.competiciones:[]).map(c=>
     `<button class="comp ${comp&&c.nombre===comp.nombre?"on":""}" data-c="${esc(c.nombre)}">${esc(c.nombre)}</button>`).join("")
     || `<span class="comp">sin competiciones</span>`;
@@ -188,6 +193,7 @@ function fechaCorta(f){
 }
 function pintarLista(){
   const l = document.getElementById("lista");
+  if(dep && dep.id==="sonadoras"){ l.innerHTML = listaSonadoras(); return; }
   const res = (comp && comp.resultados) || [];
   const cl = comp && comp.clasificacion;
   const botones = [`<button class="vista ${vista==="proximos"?"on":""}" data-v="proximos">Próximos</button>`];
@@ -268,7 +274,9 @@ function listaResultados(res){
 }
 
 document.getElementById("deportes").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;
-  dep=DATA.deportes.find(x=>x.id===b.dataset.d);comp=dep.competiciones[0];vista="proximos";pintarDeportes();pintarComps();pintarLista();});
+  if(b.dataset.d==="sonadoras"){ dep={id:"sonadoras",emoji:"🌟"}; comp=null; }
+  else { dep=DATA.deportes.find(x=>x.id===b.dataset.d); comp=dep.competiciones[0]; }
+  vista="proximos";pintarDeportes();pintarComps();pintarLista();});
 document.getElementById("comps").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;
   comp=dep.competiciones.find(c=>c.nombre===b.dataset.c);vista="proximos";pintarComps();pintarLista();});
 document.getElementById("lista").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;
@@ -276,8 +284,6 @@ document.getElementById("lista").addEventListener("click",e=>{const b=e.target.c
 document.getElementById("lista").addEventListener("click",e=>{const t=e.target.closest("[data-tap]");if(!t)return;
   const card=t.closest(".card");const ab=card.classList.contains("abierta");
   document.querySelectorAll(".card.abierta").forEach(c=>c.classList.remove("abierta"));if(!ab)card.classList.add("abierta");});
-document.getElementById("sonadoras").addEventListener("click",e=>{const t=e.target.closest("[data-tapson]");if(!t)return;
-  const card=t.closest(".card");card.classList.toggle("abierta");});
 document.getElementById("btn-act").addEventListener("click",async()=>{
   const b=document.getElementById("btn-act");
   const antes = DATA && DATA.generado_en;
