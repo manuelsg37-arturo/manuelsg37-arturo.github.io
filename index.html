@@ -295,7 +295,7 @@ document.getElementById("btn-act").addEventListener("click",async()=>{
   setTimeout(()=>{ b.textContent="↻ Actualizar"; b.disabled=false; }, 1800);});
 
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js").then(reg=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
   // Cuando entra una versión nueva de la app, se recarga sola una vez (así no hay que cerrar y abrir a mano).
   let recargando=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(recargando)return; recargando=true; location.reload(); });
