@@ -80,6 +80,14 @@
   .clas-row .n{width:28px;text-align:center;flex-shrink:0;color:var(--text2)}
   .clas-row .gep{width:58px;text-align:center;flex-shrink:0;color:var(--text2)}
   .clas-row .pts{width:40px;text-align:right;font-weight:800;flex-shrink:0}
+  #sonadoras{padding:8px 12px 0}
+  .son-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin:2px 2px 8px}
+  .son-h .cuenta{color:var(--text2);font-weight:600;font-size:11px;margin-left:auto}
+  .jug{display:flex;align-items:flex-start;gap:9px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;background:var(--bg)}
+  .jug:last-child{border-bottom:0}
+  .jug .ic{flex-shrink:0}
+  .jug .tx{flex:1;line-height:1.45}
+  .jug .pc{color:var(--text2);font-size:12px;flex-shrink:0;font-weight:700}
 </style>
 </head>
 <body>
@@ -92,6 +100,7 @@
   <div class="deportes" id="deportes"></div>
   <div class="comps" id="comps"></div>
 </header>
+<section id="sonadoras"></section>
 <main id="lista"><div class="msg">Cargando…</div></main>
 
 <script>
@@ -113,7 +122,33 @@ async function cargar(forzar){
   }
   if(!dep){ dep = (DATA.deportes||[])[0]; comp = dep && dep.competiciones[0]; }
   else { dep = (DATA.deportes||[]).find(d=>d.id===dep.id) || (DATA.deportes||[])[0]; comp = (dep&&(dep.competiciones.find(c=>c.nombre===(comp&&comp.nombre))||dep.competiciones[0])); }
-  pintarSello(); pintarDeportes(); pintarComps(); pintarLista();
+  pintarSello(); pintarSonadoras(); pintarDeportes(); pintarComps(); pintarLista();
+}
+
+function badgeSon(r){
+  if(r==="ACERTADA") return `<span class="res verde">✅ Acertada</span>`;
+  if(r==="FALLADA") return `<span class="res rojo">❌ Fallada</span>`;
+  return `<span class="res" style="background:rgba(139,151,166,.16);color:var(--text2)">⏳ En juego</span>`;
+}
+function icJug(r){ return r==="ACIERTO"?"✅":r==="FALLO"?"❌":r==="CANCELADA"?"🚫":r==="SIN_DATO"?"❔":"⏳"; }
+function pintarSonadoras(){
+  const el = document.getElementById("sonadoras");
+  const ss = (DATA && DATA.sonadoras) || [];
+  if(!ss.length){ el.innerHTML = ""; return; }
+  const cards = ss.map((s,i)=>{
+    const jug = (s.jugadas||[]).map(j=>
+      `<div class="jug"><span class="ic">${icJug(j.resultado)}</span><span class="tx">${esc(j.descripcion)}</span><span class="pc">${j.probabilidad?j.probabilidad+"%":""}</span></div>`).join("");
+    let fe = ""; try{ fe = s.fecha ? new Date(s.fecha).toLocaleDateString("es-ES",{day:"2-digit",month:"short"}) : ""; }catch(e){}
+    const nj = s.jugadas_total || (s.jugadas||[]).length;
+    return `<div class="card ${i===0?"abierta":""}">
+      <div class="cab" data-tapson="${i}">
+        <span class="hora">${esc(fe)}</span>
+        <span class="equipos">Soñadora · ${nj} jugadas <span class="vs">combinada</span> ${s.prob_combinada}%</span>
+        ${badgeSon(s.resultado)}
+      </div>
+      <div class="detalle" style="padding:0">${jug}</div></div>`;
+  }).join("");
+  el.innerHTML = `<div class="son-h">🌟 Soñadoras de ARTURO<span class="cuenta">registro · lo enviado al canal</span></div>${cards}`;
 }
 
 function pintarSello(){
@@ -241,6 +276,8 @@ document.getElementById("lista").addEventListener("click",e=>{const b=e.target.c
 document.getElementById("lista").addEventListener("click",e=>{const t=e.target.closest("[data-tap]");if(!t)return;
   const card=t.closest(".card");const ab=card.classList.contains("abierta");
   document.querySelectorAll(".card.abierta").forEach(c=>c.classList.remove("abierta"));if(!ab)card.classList.add("abierta");});
+document.getElementById("sonadoras").addEventListener("click",e=>{const t=e.target.closest("[data-tapson]");if(!t)return;
+  const card=t.closest(".card");card.classList.toggle("abierta");});
 document.getElementById("btn-act").addEventListener("click",async()=>{
   const b=document.getElementById("btn-act");
   const antes = DATA && DATA.generado_en;

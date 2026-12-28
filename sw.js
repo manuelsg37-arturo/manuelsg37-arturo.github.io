@@ -1,5 +1,5 @@
 /* Service worker de la app de ARTURO · coge SIEMPRE lo último cuando hay conexión; sin conexión, lo último guardado */
-const CACHE = "arturo-v8";  // 17-dic: muestra la fecha del partido junto a la hora.
+const CACHE = "arturo-v9";  // 28-dic: soñadoras arriba (registro) + ACB (Liga Endesa).
 const SHELL = ["index.html", "manifest.json", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", e => {
