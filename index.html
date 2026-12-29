@@ -215,6 +215,7 @@ function pintarLista(){
     const det = p.local_detalle||p.visitante_detalle||pr||extra.length ? `
       <div class="detalle">
         ${pr?`<div class="pron"><span class="punto p-${c}"></span>${esc(pr.texto||"—")}<span class="pct ${c}">${pr.pct!=null?pr.pct+"%":"—"}</span></div>`:""}
+        ${p.total_previsto!=null?`<div class="obs">🔢 Total previsto entre los dos: <b>${esc(p.total_previsto)} puntos</b></div>`:""}
         ${p.superficie?`<div class="obs">Superficie: ${esc(p.superficie)}</div>`:""}
         <div class="dos">${lado(p.local_detalle,p.unidad)}${lado(p.visitante_detalle,p.unidad)}</div>
         ${(p.bajas&&p.bajas.length)?`<div class="bajas"><div class="t">🚑 Bajas / rotación</div>${p.bajas.map(esc).join("<br>")}</div>`:""}
